@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Growing Flower Animation</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #0d0d1a; /* Dark background */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #f0f0f0;
+            overflow: hidden; /* Hide particles outside the viewport */
+        }
+
+        svg {
+            width: 500px; /* Adjust size as needed */
+            height: 400px;
+            /* Applying a subtle glow to the entire SVG for the overall feel */
+            filter: drop-shadow(0 0 5px rgba(255, 105, 180, 0.5));
+        }
+
+        /* --- Base Styles for all Drawable Paths --- */
+        .flower-path {
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none; /* All paths start without fill */
+            stroke-dasharray: var(--path-length); /* Set dynamically */
+            stroke-dashoffset: var(--path-length); /* Start hidden */
+            animation-fill-mode: forwards; /* Keep final state */
+        }
+
+        /* --- Individual Element Styling and Animation --- */
+
+        /* Stems */
+        .stem {
+            stroke: #a020f0; /* Purple */
+            stroke-width: 4;
+            animation: drawPath var(--draw-time) ease-in-out var(--delay) forwards;
+        }
+
+        /* Main Leaves */
+        .main-leaf {
+            stroke: #ff1493; /* Deep Pink */
+            stroke-width: 3;
+            animation: drawPath var(--draw-time) ease-in-out var(--delay) forwards;
+        }
+        
+        /* Foreground Grass */
+        .foreground-grass {
+            stroke: #ff1493; /* Deep Pink */
+            stroke-width: 2;
+            animation: drawPath var(--draw-time) ease-out var(--delay) forwards;
+        }
+
+        /* Petal Outlines */
+        .petal-outline {
+            stroke: #ffb6c1; /* Light Pink */
+            stroke-width: 2;
+            animation: drawPath var(--draw-time) ease-out var(--delay) forwards;
+        }
+
+        /* Petal Fill */
+        /* This animation runs AFTER the outline is drawn, with its own delay */
+        .petal-fill {
+            fill: none;
+            animation: fillShape var(--fill-time) ease-out var(--delay) forwards;
+        }
+
+        /* --- Keyframe Animations --- */
+        @keyframes drawPath {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        @keyframes fillShape {
+            from { fill: none; }
+            to { fill: var(--final-fill-color); } /* Use custom property for fill color */
+        }
+
+        /* --- Particles --- */
+        .particle-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none; /* Allow clicks through particles */
+        }
+
+        .particle {
+            position: absolute;
+            background-color: rgba(255, 105, 180, 0.8); /* Pink */
+            border-radius: 50%;
+            animation: floatAndFade var(--particle-duration) ease-out infinite;
+            opacity: 0;
+            transform: translate(-50%, -50%); /* Center particle */
+        }
+
+        @keyframes floatAndFade {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) translateY(0px) scale(0.5);
+            }
+            10% { opacity: 0.8; }
+            80% { opacity: 0.4; }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) translateY(-200px) scale(1.2); /* Float up */
+            }
+        }
+
+        #message {
+            margin-top: 40px;
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #ff69b4; /* Hot pink */
+            opacity: 0;
+            transition: opacity 1s ease-in;
+            text-shadow: 0 0 10px #ff69b480; /* Subtle glow for text */
+        }
+
+        #message.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <svg viewBox="0 0 500 400" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <filter id="petal-blur" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="5" />
+            </filter>
+        </defs>
+
+        <g id="flower-elements">
+            <path class="flower-path stem" id="stem1" d="M250 350 V150" />
+            <path class="flower-path stem" id="stem2" d="M150 350 Q180 250 180 100" />
+            <path class="flower-path stem" id="stem3" d="M350 350 Q320 250 320 100" />
+
+            <path class="flower-path main-leaf" id="leaf1" d="M250 250 Q280 230 270 200 Q260 210 250 250" />
+            <path class="flower-path main-leaf" id="leaf2" d="M180 180 Q150 160 160 130 Q170 140 180 180" />
+            <path class="flower-path main-leaf" id="leaf3" d="M320 180 Q350 160 340 130 Q330 140 320 180" />
+            
+            <path class="flower-path foreground-grass" id="grass1" d="M100 370 Q120 340 150 370" />
+            <path class="flower-path foreground-grass" id="grass2" d="M300 370 Q320 340 350 370" />
+            <path class="flower-path foreground-grass" id="grass3" d="M50 380 Q70 350 100 380" />
+            <path class="flower-path foreground-grass" id="grass4" d="M400 380 Q420 350 450 380" />
+
+            <path class="flower-path petal-outline" id="petal1_o" d="M180 100 Q160 80 170 60 Q190 70 180 100" />
+            <path class="flower-path petal-outline" id="petal2_o" d="M180 100 Q200 80 190 60 Q170 70 180 100" />
+            <path class="flower-path petal-outline" id="petal3_o" d="M180 100 Q180 50 160 60 Q170 70 180 100" />
+            <path class="flower-path petal-fill" id="petal1_f" d="M180 100 Q160 80 170 60 Q190 70 180 100" />
+            <path class="flower-path petal-fill" id="petal2_f" d="M180 100 Q200 80 190 60 Q170 70 180 100" />
+            <path class="flower-path petal-fill" id="petal3_f" d="M180 100 Q180 50 160 60 Q170 70 180 100" />
+
+            <path class="flower-path petal-outline" id="petal4_o" d="M250 150 Q230 130 240 110 Q260 120 250 150" />
+            <path class="flower-path petal-outline" id="petal5_o" d="M250 150 Q270 130 260 110 Q240 120 250 150" />
+            <path class="flower-path petal-outline" id="petal6_o" d="M250 150 Q250 100 230 110 Q240 120 250 150" />
+            <path class="flower-path petal-fill" id="petal4_f" d="M250 150 Q230 130 240 110 Q260 120 250 150" />
+            <path class="flower-path petal-fill" id="petal5_f" d="M250 150 Q270 130 260 110 Q240 120 250 150" />
+            <path class="flower-path petal-fill" id="petal6_f" d="M250 150 Q250 100 230 110 Q240 120 250 150" />
+
+            <path class="flower-path petal-outline" id="petal7_o" d="M320 100 Q300 80 310 60 Q330 70 320 100" />
+            <path class="flower-path petal-outline" id="petal8_o" d="M320 100 Q340 80 330 60 Q310 70 320 100" />
+            <path class="flower-path petal-outline" id="petal9_o" d="M320 100 Q320 50 300 60 Q310 70 320 100" />
+            <path class="flower-path petal-fill" id="petal7_f" d="M320 100 Q300 80 310 60 Q330 70 320 100" />
+            <path class="flower-path petal-fill" id="petal8_f" d="M320 100 Q340 80 330 60 Q310 70 320 100" />
+            <path class="flower-path petal-fill" id="petal9_f" d="M320 100 Q320 50 300 60 Q310 70 320 100" />
+
+        </g>
+    </svg>
+
+    <div class="particle-container" id="particleContainer"></div>
+
+    <div id="message">
+        Just like these flowers, my love for you blossoms.
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const flowerElements = document.querySelectorAll('.flower-path');
+            const message = document.getElementById('message');
+            const particleContainer = document.getElementById('particleContainer');
+
+            // --- Define Animation Sequence ---
+            // Each group has a drawTime, a delay from the start of the whole animation,
+            // and optionally a fillTime and finalFillColor for fill animations.
+            const animationSequence = [
+                // Stems
+                { selector: '.stem', drawTime: 2000, delay: 0, finalFillColor: '#a020f0' },
+                // Main Leaves
+                { selector: '.main-leaf', drawTime: 1500, delay: 1500, finalFillColor: '#ff1493' },
+                // Foreground Grass
+                { selector: '.foreground-grass', drawTime: 1000, delay: 2500, finalFillColor: '#ff1493' },
+                // Petal Outlines
+                { selector: '.petal-outline', drawTime: 1000, delay: 3500 },
+                // Petal Fills (these only fill, don't draw stroke)
+                { selector: '.petal-fill', fillTime: 1500, delay: 4500, finalFillColor: '#ffb6c1' }
+            ];
+
+            // --- Apply Animations ---
+            let totalAnimationDuration = 0;
+
+            animationSequence.forEach(group => {
+                const elements = document.querySelectorAll(group.selector);
+                const drawTime = group.drawTime || 0;
+                const fillTime = group.fillTime || 0;
+
+                elements.forEach(el => {
+                    const pathLength = el.getTotalLength();
+                    el.style.setProperty('--path-length', pathLength);
+                    el.style.setProperty('--draw-time', `${drawTime}ms`);
+                    el.style.setProperty('--delay', `${group.delay}ms`);
+                    if (group.finalFillColor) {
+                        el.style.setProperty('--final-fill-color', group.finalFillColor);
+                    }
+                    if (fillTime > 0) {
+                        el.style.setProperty('--fill-time', `${fillTime}ms`);
+                    }
+                });
+                
+                // Keep track of the longest animation sequence to trigger final message
+                const currentGroupEnd = group.delay + (drawTime || fillTime);
+                if (currentGroupEnd > totalAnimationDuration) {
+                    totalAnimationDuration = currentGroupEnd;
+                }
+            });
+
+            // --- Animate Message ---
+            setTimeout(() => {
+                message.classList.add('show');
+                createParticles(); // Start particles after the flower is mostly grown
+            }, totalAnimationDuration + 500); // Small delay after last animation finishes
+
+            // --- Particle Generation (JavaScript) ---
+            const numParticles = 30; // Number of particles
+            const svgRect = document.querySelector('svg').getBoundingClientRect();
+            const svgCenterX = svgRect.left + svgRect.width / 2;
+            const svgCenterY = svgRect.top + svgRect.height / 2;
+
+            function createParticles() {
+                for (let i = 0; i < numParticles; i++) {
+                    const particle = document.createElement('div');
+                    particle.classList.add('particle');
+                    
+                    // Random size
+                    const size = Math.random() * 8 + 2; // 2px to 10px
+                    particle.style.width = `${size}px`;
+                    particle.style.height = `${size}px`;
+
+                    // Random position around the flower
+                    const xOffset = (Math.random() - 0.5) * svgRect.width * 0.8; // -40% to +40% of SVG width
+                    const yOffset = (Math.random() - 0.5) * svgRect.height * 0.8; // -40% to +40% of SVG height
+                    particle.style.left = `${svgCenterX + xOffset}px`;
+                    particle.style.top = `${svgCenterY + yOffset}px`;
+
+                    // Random animation duration and delay
+                    const duration = Math.random() * 5 + 3; // 3s to 8s
+                    const delay = Math.random() * -duration; // Staggered start, some start already in progress
+                    particle.style.setProperty('--particle-duration', `${duration}s`);
+                    particle.style.animationDelay = `${delay}s`;
+
+                    particleContainer.appendChild(particle);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
